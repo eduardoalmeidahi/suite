@@ -1,0 +1,50 @@
+LEIA-ME - Correcao e Ajustes Recentes
+=====================================
+
+Este documento consolida os ajustes aplicados ao ambiente local (versao 5.6.6) apos as correcoes de conexao e fluxo de metas/vendas. Utilize-o para documentar intervencoes e apoiar a comunicacao com o restante do time.
+
+1. Resumo do Ambiente
+---------------------
+- **Stack principal:** Laravel 10 em PHP 8.1, autenticacao via Sanctum e front-end com Vite.
+- **Integracoes configuradas:** Cloud DFE, NFePHP (NFe, MDF-e, NFSe, IBPT), Mercado Pago, emissao de boletos (Laravel Boleto), codigos de barras, geracao de PDFs (DOMPDF/TCPDF) e rotinas de backup com Spatie.
+- **Objetivo:** Garantir estabilidade do fluxo de vendas/PDV, metas e rotinas fiscais no ambiente de homologacao local.
+
+2. Ajustes Realizados
+---------------------
+- Atualizacao das credenciais de banco em `.env` para refletir o usuario e a senha atualmente utilizados na instalacao local.
+- Inclusao de uma rota GET em `routes/web.php` (`/metas/delete/{id}`) para compatibilizar a exclusao de metas com o metodo utilizado pela interface.
+- Refatoracao de `app/Http/Controllers/VendaCaixaController.php` para:
+  * Manter o `usuario_id` com o operador logado ao converter uma pre-venda em venda efetiva;
+  * Persistir o `vendedor_id` separadamente, assegurando que relatorios e metas utilizem o funcionario correto;
+  * Garantir que a criacao/atualizacao de vendas provenientes de pre-vendas continue recalcando metas, comissoes e totais.
+- Revisoes auxiliares no fluxo de testes (limpeza de comissoes e metas, verificacao de `caixa_por_usuario`) para restabelecer o ambiente de homologacao.
+- Ajustes no cadastro de produtos (`app/Http/Controllers/ProductController.php`) para respeitar o estoque inicial informado mesmo quando nao ha grade ou deposito selecionado, utilizando automaticamente o deposito padrao da empresa.
+- Integracao com o `DeepSeekService` via nova rota `/produtos/ncm-automatico`, permitindo sugerir NCMs diretamente na tela de cadastro (requer as variaveis `DEEPSEEK_API_KEY`, `DEEPSEEK_API_URL` opcional e `DEEPSEEK_MODEL`).
+- Validacao das rotinas de backup (`php artisan backup:run`) para assegurar pontos de restauracao apos novas alteracoes.
+
+3. Arquivos Modificados
+-----------------------
+- `.env`
+- `routes/web.php`
+- `app/Http/Controllers/VendaCaixaController.php`
+- `app/Http/Controllers/ProductController.php`
+- `resources/views/produtos/register.blade.php`
+- Scripts/artisan associados as rotinas de backup.
+
+4. Observacoes e Recomendacoes
+------------------------------
+- Apos qualquer alteracao em `.env`, executar `php artisan config:clear` antes de reiniciar o servidor (`php artisan serve`) garante que as novas variaveis sejam carregadas.
+- Se o controle "Caixa por usuario" estiver ativo em `config_notas`, apenas as vendas registradas pelo operador logado serao exibidas em `/frenteCaixa/list`. Ajuste-o para `0` caso deseje visualizar vendas de todos os operadores durante os testes.
+- Para preservar um ponto de retorno, recomenda-se criar um branch ou gerar um patch com as alteracoes atuais antes de novas modificacoes.
+- Registre novas correcões aqui e no `README.md` para manter o historico alinhado e facilitar o handover.
+
+5. Proximos Passos Sugeridos
+----------------------------
+- Validar novamente a exclusao de vendas (convencionais e de PDV) para confirmar a atualizacao das metas.
+- Executar testes de emissao de NF-e/NFC-e, se aplicavel, para assegurar que as rotinas de caixa continuam funcionando apos os ajustes.
+- Testar o cadastro de produtos com estoque inicial (sem grade) para confirmar a movimentacao automatica no deposito padrao.
+- Ao usar o NCM automatico, verificar se as variaveis `DEEPSEEK_*` estao definidas e revisar o codigo sugerido antes de salvar.
+- Rodar backups apos grandes mudancas (`php artisan backup:run`) e validar logs gerados em `storage/logs`.
+- Versionar as mudancas em um repositorio Git (branch dedicado ou commit) assim que os testes forem concluidos.
+
+Qualquer atualizacao adicional deve ser registrada neste documento para manter um historico claro das intervencoes realizadas.
